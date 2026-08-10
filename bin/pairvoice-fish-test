@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+ROOT=${PAIRVOICE_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
+cd "$ROOT"
+
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
+: "${FISH_API_KEY:?Set FISH_API_KEY in environment or .env}"
+
+TEXT=${*:-Careful, this branch returns nil, but the caller expects a string.}
+OUT=${PAIRVOICE_FISH_OUT:-/tmp/pairvoice-fish-test.mp3}
+
+body=$(mktemp)
+python3 - "$TEXT" "${FISH_REFERENCE_ID:-}" > "$body" <<'PY'
+import json, sys
+text, reference_id = sys.argv[1], sys.argv[2]
+body = {"text": text, "format": "mp3"}
+if reference_id:
+    body["reference_id"] = reference_id
+print(json.dumps(body))
+PY
+
+curl --fail --silent --show-error \
+  'https://api.fish.audio/v1/tts' \
+  -H "Authorization: Bearer $FISH_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'model: s2.1-pro-free' \
+  --data-binary "@$body" \
+  --output "$OUT"
+rm -f "$body"
+
+mpv --really-quiet --no-video "$OUT"

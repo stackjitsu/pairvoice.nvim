@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Fake provider for local smoke tests. Reads prompt on stdin, emits valid PairVoice JSON.
+cat >/dev/null
+printf '%s\n' '{"should_speak":true,"priority":"high","confidence":0.91,"spoken":"Possible bug: check the value before using it.","details":"Fake provider response. Replace this command with a real model adapter.","suggestion":"Configure providers.shell.command to call your preferred AI backend.","evidence":[{"line":1,"reason":"fake smoke-test evidence"}]}'

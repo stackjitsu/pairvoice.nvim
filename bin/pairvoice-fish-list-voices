@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+set -eu
+ROOT=${PAIRVOICE_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
+cd "$ROOT"
+
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
+: "${FISH_API_KEY:?Set FISH_API_KEY in environment or .env}"
+
+curl --fail --silent --show-error \
+  "https://api.fish.audio/model?self=true&page_size=20" \
+  --header "Authorization: Bearer $FISH_API_KEY" \
+| python3 -m json.tool

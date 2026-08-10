@@ -1,0 +1,5 @@
+.env
+.local/
+*.mp3
+*.wav
+*.raw

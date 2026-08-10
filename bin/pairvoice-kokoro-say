@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+set -eu
+ROOT=${PAIRVOICE_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
+MODEL=${KOKORO_MODEL:-$ROOT/.local/kokoro/kokoro-v1.0.onnx}
+VOICES=${KOKORO_VOICES:-$ROOT/.local/kokoro/voices-v1.0.bin}
+VOICE=${KOKORO_VOICE:-bm_daniel}
+SPEED=${KOKORO_SPEED:-1.05}
+TEXT=${*:-Careful, user may be null before you access name.}
+OUT=${KOKORO_OUT:-$ROOT/.local/kokoro/pairvoice-kokoro.wav}
+
+cd "$ROOT"
+uv run --with kokoro-onnx python - "$MODEL" "$VOICES" "$VOICE" "$SPEED" "$OUT" "$TEXT" <<'PY'
+from kokoro_onnx import Kokoro
+import sys, wave, numpy as np, time
+model, voices, voice, speed, out, text = sys.argv[1:7]
+start=time.time()
+k = Kokoro(model, voices)
+loaded=time.time()
+audio, sr = k.create(text, voice=voice, speed=float(speed), lang='en-us')
+synth=time.time()
+pcm=(np.clip(audio, -1, 1)*32767).astype('<i2')
+with wave.open(out,'wb') as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
+print(f'kokoro load={loaded-start:.3f}s synth={synth-loaded:.3f}s audio={len(audio)/sr:.2f}s voice={voice} out={out}', file=sys.stderr)
+PY
+mpv --really-quiet --no-video "$OUT"
